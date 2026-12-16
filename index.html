@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>liou 的导航主页</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+         background: linear-gradient(160deg, #1d3557, #457b9d); color: #fff; min-height: 100vh; padding: 32px 16px; }
+  main { max-width: 760px; margin: 0 auto; }
+  .clock { text-align: center; font-size: 52px; font-weight: 700; letter-spacing: 2px; }
+  .date { text-align: center; opacity: .85; margin: 4px 0 24px; }
+  .search { display: flex; gap: 8px; margin-bottom: 28px; }
+  .search select, .search input { border: 0; border-radius: 12px; padding: 13px; font-size: 16px; }
+  .search input { flex: 1; min-width: 0; }
+  .search button { border: 0; border-radius: 12px; padding: 0 20px; background: #ffb703;
+                   font-size: 16px; font-weight: 700; cursor: pointer; }
+  h2 { font-size: 17px; margin: 22px 0 10px; opacity: .95; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  a.card { background: rgba(255,255,255,.14); color: #fff; text-decoration: none; border-radius: 14px;
+           padding: 16px 14px; backdrop-filter: blur(6px); transition: transform .15s, background .15s; }
+  a.card:hover { background: rgba(255,255,255,.25); transform: translateY(-2px); }
+  .card .icon { font-size: 24px; }
+  .card .name { font-weight: 700; margin-top: 6px; }
+  .card .desc { font-size: 13px; opacity: .8; margin-top: 2px; }
+  .add { margin-top: 28px; background: rgba(255,255,255,.12); border-radius: 14px; padding: 16px; }
+  .add input { width: 100%; border: 0; border-radius: 10px; padding: 11px; margin-bottom: 8px; font-size: 15px; }
+  .add button { width: 100%; border: 0; border-radius: 10px; padding: 12px; background: #ffb703;
+                font-weight: 700; font-size: 15px; cursor: pointer; }
+  footer { text-align: center; opacity: .7; font-size: 13px; margin-top: 30px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="clock" id="clock">--:--</div>
+  <div class="date" id="date"></div>
+
+  <form class="search" id="searchForm">
+    <select id="engine">
+      <option value="https://www.baidu.com/s?wd=">百度</option>
+      <option value="https://www.google.com/search?q=">Google</option>
+      <option value="https://www.bing.com/search?q=">Bing</option>
+      <option value="https://github.com/search?q=">GitHub</option>
+    </select>
+    <input id="keyword" placeholder="搜点什么…" autocomplete="off">
+    <button type="submit">搜索</button>
+  </form>
+
+  <div id="sections"></div>
+
+  <div class="add">
+    <h2 style="margin-top:0">➕ 添加我的链接</h2>
+    <input id="newName" placeholder="名称，比如：我的博客">
+    <input id="newUrl" placeholder="网址，比如：https://example.com">
+    <button id="addBtn">添加（保存在本机浏览器）</button>
+  </div>
+
+  <footer>liou 的个人导航主页 · 部署到 Cloudflare Pages 后绑定 yuan1.cc.cd 即可随手打开</footer>
+</main>
+<script>
+const sections = [
+  { title: "🚀 我的项目", links: [
+    ["🎬", "搞笑短剧生成器", "GitHub 仓库", "https://github.com/lioufei123-afei/funny-short-drama-generator"],
+    ["🐙", "我的 GitHub", "lioufei123-afei", "https://github.com/lioufei123-afei"]
+  ]},
+  { title: "🌐 网站与域名", links: [
+    ["☁️", "Cloudflare", "Pages / Workers / DNS", "https://dash.cloudflare.com"],
+    ["🦆", "DuckDNS", "liou.duckdns.org", "https://www.duckdns.org/domains"],
+    ["🔗", "yuan1.cc.cd", "我的域名", "https://yuan1.cc.cd"]
+  ]},
+  { title: "🤖 AI 工具", links: [
+    ["🎥", "VidoGrid", "AI 视频生成", "https://vidogrid.ai"],
+    ["🐾", "QwenPaw", "个人 AI 助理", "https://github.com/agentscope-ai/QwenPaw"]
+  ]},
+  { title: "📌 常用", links: [
+    ["✉️", "Gmail", "邮箱", "https://mail.google.com"],
+    ["📺", "哔哩哔哩", "看视频", "https://www.bilibili.com"],
+    ["▶️", "YouTube", "看视频", "https://www.youtube.com"]
+  ]}
+];
+
+function render() {
+  const custom = JSON.parse(localStorage.getItem("myLinks") || "[]");
+  const all = sections.map(s => ({ ...s, links: [...s.links] }));
+  if (custom.length) all.push({ title: "⭐ 我添加的", links: custom });
+  document.getElementById("sections").innerHTML = all.map(s => `
+    <h2>${s.title}</h2>
+    <div class="grid">${s.links.map(([icon, name, desc, url]) => `
+      <a class="card" href="${url}" target="_blank" rel="noopener">
+        <div class="icon">${icon}</div><div class="name">${name}</div><div class="desc">${desc}</div>
+      </a>`).join("")}</div>`).join("");
+}
+
+function tick() {
+  const now = new Date();
+  document.getElementById("clock").textContent =
+    now.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false });
+  document.getElementById("date").textContent =
+    now.toLocaleDateString("zh-CN", { year: "numeric", month: "long", day: "numeric", weekday: "long" });
+}
+
+document.getElementById("searchForm").onsubmit = e => {
+  e.preventDefault();
+  const kw = document.getElementById("keyword").value.trim();
+  if (kw) window.open(document.getElementById("engine").value + encodeURIComponent(kw), "_blank");
+};
+
+document.getElementById("addBtn").onclick = () => {
+  const name = document.getElementById("newName").value.trim();
+  let url = document.getElementById("newUrl").value.trim();
+  if (!name || !url) return alert("名称和网址都要填哦");
+  if (!/^https?:\/\//.test(url)) url = "https://" + url;
+  const custom = JSON.parse(localStorage.getItem("myLinks") || "[]");
+  custom.push(["⭐", name, url.replace(/^https?:\/\//, ""), url]);
+  localStorage.setItem("myLinks", JSON.stringify(custom));
+  document.getElementById("newName").value = "";
+  document.getElementById("newUrl").value = "";
+  render();
+};
+
+tick(); setInterval(tick, 10000); render();
+</script>
+</body>
+</html>
